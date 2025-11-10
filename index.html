@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>نظام الرقابة - سماوي النهائي</title>
+<style>
+  :root{
+    --sky-1:#e8f9ff; --sky-2:#cfeefe; --sky-3:#9de3fb; --accent:#0288d1; --deep:#0277bd;
+  }
+  body{
+    margin:0; font-family: Tahoma, Arial, sans-serif;
+    background: linear-gradient(135deg,var(--sky-1),var(--sky-2));
+    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    padding:18px; color:#023047;
+  }
+  .container{
+    width:100%; max-width:1100px; background:#ffffffdd; border-radius:12px;
+    box-shadow:0 10px 30px rgba(2,48,75,0.08); padding:20px;
+  }
+  h1,h2{ margin:0 0 12px 0; color:var(--deep); text-align:center; }
+  label{ display:block; text-align:right; margin-top:10px; color:#01579b; font-weight:700; }
+  input[type="text"], input[type="number"], input[type="date"], input[list], select, textarea, input[type="file"]{
+    width:100%; padding:10px; margin-top:6px; border-radius:8px; border:1px solid #cfeffb;
+    box-sizing:border-box; font-size:14px; background:#fff;
+  }
+  button{ background:var(--accent); color:#fff; border:none; padding:10px 14px; border-radius:10px; cursor:pointer; font-weight:700; }
+  button.secondary{ background:#f57f17; }
+  button.small{ padding:6px 10px; font-size:13px; border-radius:8px; }
+  .row{ display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:end; }
+  @media(max-width:880px){ .row{ grid-template-columns:1fr; } }
+  .note{ color:#056; font-size:13px; margin-top:6px; text-align:right; }
+  table{ width:100%; border-collapse:collapse; margin-top:12px; font-size:13px; }
+  th,td{ border:1px solid #dff3fb; padding:8px; text-align:center; vertical-align:middle; }
+  th{ background:var(--sky-3); color:#013852; }
+  .preview{ max-width:120px; max-height:90px; display:block; margin:auto; }
+  .top-right{ text-align:center; margin-bottom:8px; font-weight:700; color:#01579b; }
+  .hidden{ display:none !important; }
+  .controls{ display:flex; gap:8px; justify-content:flex-end; margin-top:12px; flex-wrap:wrap; }
+  .searchBar{ background: linear-gradient(90deg,#f7fdff, #e9f9ff); padding:10px; border-radius:10px; border:1px solid #d9f3fb; margin-top:12px; }
+  .label-small{ font-weight:600; color:#02506b; margin-bottom:6px; display:block; text-align:right; }
+  .btn-print{ background:#016ca7; }
+  .section-title{ background:linear-gradient(90deg,#eaf8ff,#e0f4ff); padding:8px;border-radius:8px;margin-bottom:8px;text-align:right;font-weight:700;color:#024a6b; }
+</style>
+</head>
+<body>
+  <div class="container">
+    <h1>نظام رقابة المناطق</h1>
+    <div id="topInfo" class="top-right"></div>
+
+    <!-- LOGIN -->
+    <div id="loginSection">
+      <label>اسم المستخدم:</label>
+      <input id="loginUser" placeholder="أدخل اسم المستخدم">
+      <label>كلمة المرور:</label>
+      <input id="loginPass" type="password" placeholder="أدخل كلمة المرور">
+      <div class="controls" style="justify-content:flex-end;">
+        <button id="btnLogin">دخول</button>
+
+        <!-- upload wrapper: يظهر مرة واحدة فقط -->
+        <div id="uploadWrapper" style="display:flex; gap:8px; align-items:center;">
+          <input id="uploadEmployees" type="file" accept=".csv,.xlsx,.xls" style="display:none">
+          <button id="btnChoose" class="small">📁 اختيار ملف الموظفين</button>
+          <button id="btnLoad" class="small">📥 تحميل الموظفين</button>
+        </div>
+      </div>
+      <div class="note">ملاحظة: زر تحميل الموظفين يظهر مرة واحدة فقط. بعد التحميل سيختفي ويُحفظ في المتصفح.</div>
+    </div>
+
+    <!-- FORM: إدخال الملاحظة -->
+    <form id="formSection" class="hidden" onsubmit="return false;">
+      
+      <div class="section-title">نموذج الملاحظة</div>
+
+      <label>1. رقم الملاحظة</label>
+      <input id="noteNumber" readonly>
+
+      <div class="row">
+        <div>
+          <label>2. تاريخ الملاحظة</label>
+          <input id="noteDate" type="date" required>
+        </div>
+        <div>
+          <label>3. اسم الفرع</label>
+          <input list="branchList" id="branch" placeholder="اكتب اسم الفرع..." required>
+          <datalist id="branchList"></datalist>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>4. الموظف المعني</label>
+          <input list="employeeList" id="employee" placeholder="اكتب اسم الموظف..." required>
+          <datalist id="employeeList"></datalist>
+        </div>
+        <div>
+          <label>5. اسم المنطقة</label>
+          <input id="regionName" placeholder="اسم المنطقة">
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>6. نوع الملاحظة</label>
+          <select id="noteType" required>
+            <option value="">اختر</option><option>إدارية</option><option>مالية</option><option>مخاطر</option>
+          </select>
+        </div>
+        <div>
+          <label>7. بيان الملاحظة</label>
+          <textarea id="noteDetail" rows="2"></textarea>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>8. مبلغ الملاحظة (إن وجد)</label>
+          <input id="noteAmount" type="number" min="0" step="0.01">
+        </div>
+        <div>
+          <label>9. درجة المخاطر</label>
+          <select id="riskLevel" required>
+            <option value="">اختر</option><option>منخفضة</option><option>متوسطة</option><option>عالية</option>
+          </select>
+        </div>
+      </div>
+
+      <label>10. توصيات الرقابة</label>
+      <textarea id="recommendations" rows="2"></textarea>
+
+      <div class="row">
+        <div>
+          <label>11. موظف الرقابة</label>
+          <input id="auditor" readonly>
+        </div>
+        <div>
+          <label>12. حالة الملاحظة</label>
+          <select id="caseStatus" required>
+            <option>قيد المراجعة</option><option>معتمد</option><option>مرفوض</option><option>قيد التنفيذ</option><option>مغلقة</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label>13. نسبة المعالجة (%)</label>
+          <input id="progressPercent" type="number" min="0" max="100" value="0">
+        </div>
+        <div>
+          <label>14. الملف المرفق (صورة أو PDF)</label>
+          <input id="attachment" type="file" accept="image/*,application/pdf">
+        </div>
+      </div>
+
+      <div class="controls" style="justify-content:flex-end;">
+        <button id="btnSubmit">إرسال</button>
+        <button id="btnBack" class="secondary">رجوع لتسجيل الدخول</button>
+      </div>
+    </form>
+
+    <!-- SECTION: تقاريري (للمستخدم العادي) - يظهر أسفل الفورم -->
+    <div id="myReportsSection" class="hidden">
+      <div class="section-title">تقاريري</div>
+      <div class="searchBar" style="margin-bottom:8px;">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;">
+          <div style="min-width:160px;flex:1">
+            <label class="label-small">بحث بالفرع</label>
+            <input id="my_filterBranch" placeholder="ابحث بالفرع">
+          </div>
+          <div style="min-width:160px;flex:1">
+            <label class="label-small">بحث باسم الموظف</label>
+            <input id="my_filterEmployee" placeholder="ابحث باسم الموظف">
+          </div>
+          <div style="min-width:100px;">
+            <label class="label-small">من تاريخ</label>
+            <input id="my_filterFrom" type="date">
+          </div>
+          <div style="min-width:100px;">
+            <label class="label-small">إلى تاريخ</label>
+            <input id="my_filterTo" type="date">
+          </div>
+
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button id="my_btnSearch" class="small">🔍 بحث</button>
+            <button id="my_btnReset" class="small" style="background:#6c757d">🔄 إظهار الكل</button>
+            <button id="my_btnPrint" class="small btn-print">🖨️ طباعة النتائج</button>
+          </div>
+        </div>
+      </div>
+      <div id="myReportsTable"></div>
+    </div>
+
+    <!-- REPORTS: للمدير -->
+    <div id="reportsSection" class="hidden">
+      <h2>التقارير المخزنة</h2>
+
+      <!-- شريط البحث المتقدم -->
+      <div class="searchBar">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;">
+          <div style="flex:1;min-width:160px;">
+            <label class="label-small">المنطقة / الفرع</label>
+            <input id="filterBranch" placeholder="ابحث بالفرع أو المنطقة">
+          </div>
+          <div style="flex:1;min-width:160px;">
+            <label class="label-small">الموظف</label>
+            <input id="filterEmployee" placeholder="ابحث باسم الموظف">
+          </div>
+          <div style="flex:1;min-width:160px;">
+            <label class="label-small">المستخدم (المدخل)</label>
+            <select id="filterUser">
+              <option value="">-- كل المستخدمين --</option>
+            </select>
+          </div>
+          <div style="min-width:160px;">
+            <label class="label-small">من تاريخ</label>
+            <input id="filterFrom" type="date">
+          </div>
+          <div style="min-width:160px;">
+            <label class="label-small">إلى تاريخ</label>
+            <input id="filterTo" type="date">
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button id="btnSearch" class="small">🔍 بحث</button>
+            <button id="btnReset" class="small" style="background:#6c757d">🔄 إظهار الكل</button>
+            <button id="btnExport" class="small">📤 تصدير CSV</button>
+            
+            <button id="btnPrint" class="small btn-print">🖨️ طباعة النتائج</button>
+     <button id="openUserMgmt">إدارة النظام</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="reportsTable" style="margin-top:12px;"></div>
+    </div>
+
+  
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+<script>
+/* ================= بيانات وتجهيز ================= */
+const USERS = [
+  { username: 'بسام السالمي', password: '1234', role: 'admin' },
+  { username: 'عبدالوارث البركاني', password: '123', role: 'user' },
+  { username: 'عفاف البركاني', password: '12345', role: 'user' }
+];
+
+const loginSection = document.getElementById('loginSection');
+const btnLogin = document.getElementById('btnLogin');
+const loginUser = document.getElementById('loginUser');
+const loginPass = document.getElementById('loginPass');
+const topInfo = document.getElementById('topInfo');
+
+const uploadWrapper = document.getElementById('uploadWrapper');
+const inputUpload = document.getElementById('uploadEmployees');
+const btnChoose = document.getElementById('btnChoose');
+const btnLoad = document.getElementById('btnLoad');
+
+const formSection = document.getElementById('formSection');
+const myReportsSection = document.getElementById('myReportsSection');
+const reportsSection = document.getElementById('reportsSection');
+
+const noteNumber = document.getElementById('noteNumber');
+const noteDate = document.getElementById('noteDate');
+const branchInput = document.getElementById('branch');
+const employeeInput = document.getElementById('employee');
+const regionName = document.getElementById('regionName');
+const noteType = document.getElementById('noteType');
+const noteDetail = document.getElementById('noteDetail');
+const noteAmount = document.getElementById('noteAmount');
+const riskLevel = document.getElementById('riskLevel');
+const recommendations = document.getElementById('recommendations');
+const auditor = document.getElementById('auditor');
+const caseStatus = document.getElementById('caseStatus');
+const progressPercent = document.getElementById('progressPercent');
+const attachment = document.getElementById('attachment');
+
+const btnSubmit = document.getElementById('btnSubmit');
+const btnBack = document.getElementById('btnBack');
+
+const myReportsTable = document.getElementById('myReportsTable');
+const my_btnSearch = document.getElementById('my_btnSearch');
+const my_btnReset = document.getElementById('my_btnReset');
+const my_btnPrint = document.getElementById('my_btnPrint');
+
+const reportsTable = document.getElementById('reportsTable');
+const btnExport = document.getElementById('btnExport');
+const btnPrint = document.getElementById('btnPrint');
+const btnSearch = document.getElementById('btnSearch');
+const btnReset = document.getElementById('btnReset');
+
+const filterBranch = document.getElementById('filterBranch');
+const filterEmployee = document.getElementById('filterEmployee');
+const filterUser = document.getElementById('filterUser');
+const filterFrom = document.getElementById('filterFrom');
+const filterTo = document.getElementById('filterTo');
+
+const my_filterBranch = document.getElementById('my_filterBranch');
+const my_filterEmployee = document.getElementById('my_filterEmployee');
+const my_filterFrom = document.getElementById('my_filterFrom');
+const my_filterTo = document.getElementById('my_filterTo');
+
+let currentUser = null;
+let employees = [];
+let branches = [];
+
+/* ======== مساعدات ======== */
+function show(el){ el.classList.remove('hidden'); }
+function hide(el){ el.classList.add('hidden'); }
+function saveEmployeesToStorage(listPairs){
+  localStorage.setItem('employeesData', JSON.stringify(listPairs));
+  localStorage.setItem('employeesLoaded','1');
+  employees = Array.from(new Set(listPairs.map(x=>x.employee)));
+  branches = Array.from(new Set(listPairs.map(x=>x.branch)));
+  populateDatalists();
+}
+function loadEmployeesFromStorage(){
+  const raw = JSON.parse(localStorage.getItem('employeesData')||'[]');
+  if(raw && raw.length){
+    employees = Array.from(new Set(raw.map(x=>x.employee)));
+    branches = Array.from(new Set(raw.map(x=>x.branch)));
+    populateDatalists();
+  }
+}
+function populateDatalists(){
+  const empList = document.getElementById('employeeList');
+  const brList = document.getElementById('branchList');
+  empList.innerHTML = ''; brList.innerHTML = '';
+  employees.forEach(n=>{ const o=document.createElement('option'); o.value=n; empList.appendChild(o); });
+  branches.forEach(b=>{ const o=document.createElement('option'); o.value=b; brList.appendChild(o); });
+  populateUserFilter();
+}
+function populateUserFilter(){
+  const usersSet = new Set(USERS.map(u=>u.username));
+  const reports = JSON.parse(localStorage.getItem('reports')||'[]');
+  reports.forEach(r=>{ if(r.owner) usersSet.add(r.owner); });
+  filterUser.innerHTML = '<option value="">-- كل المستخدمين --</option>';
+  Array.from(usersSet).forEach(u=>{ const o=document.createElement('option'); o.value=u; o.text = u; filterUser.appendChild(o); });
+}
+function setNextNoteNumber(){
+  const reports = JSON.parse(localStorage.getItem('reports')||'[]');
+  const nums = reports.map(r=>parseInt(r.number)||0);
+  const max = nums.length? Math.max(...nums):0;
+  noteNumber.value = max + 1;
+}
+function dataURLFromFile(file){ return new Promise((res, rej)=>{ if(!file) return res(''); const reader = new FileReader(); reader.onload = e => res(e.target.result); reader.onerror = e => rej(e); reader.readAsDataURL(file); }); }
+
+/* ========== تحميل الموظفين (مرة واحدة) ========== */
+btnChoose.addEventListener('click', ()=> inputUpload.click());
+btnLoad.addEventListener('click', ()=>{
+  const f = inputUpload.files[0];
+  if(!f) return alert('اختر ملف الموظفين (CSV أو XLSX)');
+  const name = f.name.toLowerCase();
+  if(name.endsWith('.csv')){
+    const r = new FileReader();
+    r.onload = function(e){
+      const text = e.target.result.replace(/\r/g,'');
+      const lines = text.split('\n').map(l=>l.trim()).filter(l=>l);
+      const pairs=[];
+      lines.forEach((ln,i)=>{
+        const cols = ln.split(',');
+        if(cols.length >= 2){
+          const emp = cols[0].trim(); const br = cols[1].trim();
+          if(emp || br) pairs.push({employee:emp, branch:br});
+        }
+      });
+      const uniq = Array.from(new Map(pairs.map(p=>[p.employee+'|'+p.branch, p])).values());
+      if(uniq.length===0) return alert('الملف فارغ أو لا يحتوي أعمدة صحيحة');
+      saveEmployeesToStorage(uniq);
+      alert(`✅ تم تحميل ${uniq.length} صف من الموظفين والفروع`);
+      document.getElementById('uploadWrapper').style.display = 'none';
+    };
+    r.readAsText(f, 'UTF-8');
+  } else {
+    const r = new FileReader();
+    r.onload = function(e){
+      try{
+        const data = new Uint8Array(e.target.result);
+        const wb = XLSX.read(data, {type:'array'});
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1});
+        const pairs=[];
+        for(let i=0;i<rows.length;i++){
+          const rrow = rows[i];
+          if(!rrow) continue;
+          const emp = (rrow[0]||'').toString().trim();
+          const br = (rrow[1]||'').toString().trim();
+          if(emp || br) pairs.push({employee:emp, branch:br});
+        }
+        const uniq = Array.from(new Map(pairs.map(p=>[p.employee+'|'+p.branch, p])).values());
+        if(uniq.length===0) return alert('الملف فارغ أو لا يحتوي أعمدة صحيحة');
+        saveEmployeesToStorage(uniq);
+        alert(`✅ تم تحميل ${uniq.length} صف من الموظفين والفروع`);
+        document.getElementById('uploadWrapper').style.display = 'none';
+      }catch(err){ console.error(err); alert('خطأ بقراءة الملف'); }
+    };
+    r.readAsArrayBuffer(f);
+  }
+});
+
+/* عند بدء التشغيل: إخفاء زر التحميل إذا محمّل مسبقًا */
+(function initStart(){
+  if(localStorage.getItem('employeesLoaded')) document.getElementById('uploadWrapper').style.display = 'none';
+  loadEmployeesFromStorage();
+  populateUserFilter();
+})();
+
+/* ========== تسجيل الدخول ========== */
+btnLogin.addEventListener('click', ()=>{
+  const u = loginUser.value.trim(); const p = loginPass.value.trim();
+  if(!u || !p) return alert('الرجاء إدخال اسم المستخدم وكلمة المرور');
+  const user = USERS.find(x=>x.username===u && x.password===p);
+  if(!user) return alert('اسم المستخدم أو كلمة المرور خاطئ');
+  currentUser = { username: user.username, role: user.role };
+  topInfo.textContent = 'النظام يستخدم من قبل: ' + currentUser.username;
+  loginSection.style.display = 'none';
+  loadEmployeesFromStorage();
+  populateUserFilter();
+  if(currentUser.role === 'admin'){
+    show(reportsSection); show(formSection); hide(myReportsSection); loadReportsTable();
+  } else {
+    show(formSection); show(myReportsSection); hide(reportsSection);
+    auditor.value = currentUser.username; setNextNoteNumber(); noteDate.value = new Date().toISOString().split('T')[0];
+    loadMyReports(); // show user's own reports area
+  }
+});
+
+/* ========== حفظ تقرير ========== */
+btnSubmit.addEventListener('click', async ()=>{
+  if(!noteDate.value || !branchInput.value || !employeeInput.value || !noteType.value || !riskLevel.value) {
+    return alert('الرجاء تعبئة الحقول المطلوبة');
+  }
+  let fileData = '';
+  if(attachment.files && attachment.files[0]){
+    try{ fileData = await dataURLFromFile(attachment.files[0]); }catch(e){ console.error(e); fileData=''; }
+  }
+  const reports = JSON.parse(localStorage.getItem('reports')||'[]');
+  let num = parseInt(noteNumber.value) || 0;
+  const existingNums = reports.map(r=>parseInt(r.number)||0);
+  if(existingNums.includes(num)) num = (Math.max(...existingNums)||0) + 1;
+  const rec = {
+    number: String(num),
+    date: noteDate.value,
+    branch: branchInput.value,
+    employee: employeeInput.value,
+    region: regionName.value,
+    noteType: noteType.value,
+    detail: noteDetail.value,
+    amount: noteAmount.value || '',
+    risk: riskLevel.value,
+    recommendations: recommendations.value,
+    auditor: auditor.value || currentUser.username,
+    status: caseStatus.value,
+    progress: progressPercent.value || 0,
+    attachment: fileData,
+    owner: currentUser.username
+  };
+  reports.push(rec);
+  localStorage.setItem('reports', JSON.stringify(reports));
+  alert('✅ تم حفظ الملاحظة بنجاح');
+  formSection.reset();
+  auditor.value = currentUser.username;
+  setNextNoteNumber();
+  noteDate.value = new Date().toISOString().split('T')[0];
+  // refresh displays
+  if(currentUser.role === 'admin') loadReportsTable();
+  else loadMyReports();
+});
+
+/* ========== تحميل وعرض التقارير للمدير ========== */
+function loadReportsTable(){
+  const all = JSON.parse(localStorage.getItem('reports')||'[]');
+  const rows = currentUser && currentUser.role==='admin' ? all : all.filter(r=>r.owner === currentUser.username);
+  populateUserFilter();
+  renderReports(rows);
+}
+
+function renderReports(rows){
+  if(!rows || rows.length===0){
+    reportsTable.innerHTML = '<p style="text-align:right">لا توجد ملاحظات حالياً.</p>';
+    return;
+  }
+  let html = '<table><thead><tr>' +
+    '<th>رقم</th><th>التاريخ</th><th>الفرع</th><th>الموظف</th><th>المنطقة</th>' +
+    '<th>نوع</th><th>البيان</th><th>المبلغ</th><th>درجة المخاطر</th><th>توصيات</th>' +
+    '<th>موظف الرقابة</th><th>الحالة</th><th>نسبة المعالجة</th><th>الملف</th><th>إجراء</th>' +
+    '</tr></thead><tbody>';
+  rows.forEach((r)=>{
+    const fileCell = r.attachment ? `<a href="${r.attachment}" target="_blank">فتح الملف</a>` : '';
+    html += `<tr>
+      <td>${r.number}</td><td>${r.date}</td><td>${r.branch}</td><td>${r.employee}</td><td>${r.region||''}</td>
+      <td>${r.noteType||''}</td><td>${(r.detail||'')}</td><td>${r.amount||''}</td><td>${r.risk||''}</td>
+      <td>${(r.recommendations||'')}</td><td>${r.auditor||''}</td><td>${r.status||''}</td><td>${r.progress||0}%</td>
+      <td>${fileCell}</td>
+      <td>${currentUser && currentUser.role==='admin' ? `<button onclick="updateStatus('${r.number}','معتمد ✅')">اعتماد</button> <button onclick="updateStatus('${r.number}','مرفوض ❌')" style="background:#f44336">رفض</button> <button onclick="showDetails('${r.number}')">تفاصيل</button>` : `<button onclick="showDetails('${r.number}')">تفاصيل</button>` }</td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  reportsTable.innerHTML = html;
+}
+
+/* ========== واجهة "تقاريري" للمستخدم العادي ========== */
+function loadMyReports(){
+  const all = JSON.parse(localStorage.getItem('reports')||'[]');
+  const rows = all.filter(r=>r.owner === currentUser.username);
+  renderMyReports(rows);
+}
+
+function renderMyReports(rows){
+  if(!rows || rows.length===0){
+    myReportsTable.innerHTML = '<p style="text-align:right">لا توجد ملاحظات خاصة بك.</p>';
+    return;
+  }
+  let html = '<table><thead><tr>' +
+    '<th>رقم</th><th>التاريخ</th><th>الفرع</th><th>الموظف</th><th>المنطقة</th>' +
+    '<th>نوع</th><th>البيان</th><th>المبلغ</th><th>درجة المخاطر</th><th>توصيات</th>' +
+    '<th>الحالة</th><th>نسبة المعالجة</th><th>الملف</th><th>تفاصيل</th>' +
+    '</tr></thead><tbody>';
+  rows.forEach(r=>{
+    const fileCell = r.attachment ? `<a href="${r.attachment}" target="_blank">فتح الملف</a>` : '';
+    html += `<tr>
+      <td>${r.number}</td><td>${r.date}</td><td>${r.branch}</td><td>${r.employee}</td><td>${r.region||''}</td>
+      <td>${r.noteType||''}</td><td>${(r.detail||'')}</td><td>${r.amount||''}</td><td>${r.risk||''}</td>
+      <td>${(r.recommendations||'')}</td><td>${r.status||''}</td><td>${r.progress||0}%</td><td>${fileCell}</td>
+      <td><button onclick="showDetails('${r.number}')">تفاصيل</button></td>
+    </tr>`;
+  });
+  html += '</tbody></table>';
+  myReportsTable.innerHTML = html;
+}
+
+/* ========== تفاصيل سجل (نافذة بسيطة) ========== */
+function showDetails(number){
+  const reports = JSON.parse(localStorage.getItem('reports')||'[]');
+  const rec = reports.find(r=>String(r.number)===String(number));
+  if(!rec) return alert('السجل غير موجود');
+  let html = `<div style="text-align:right;direction:rtl;font-family:Tahoma;padding:12px;">
+    <h3>تفاصيل الملاحظة رقم ${rec.number}</h3>
+    <p><strong>التاريخ:</strong> ${rec.date}</p>
+    <p><strong>الفرع:</strong> ${rec.branch}</p>
+    <p><strong>الموظف:</strong> ${rec.employee}</p>
+    <p><strong>المنطقة:</strong> ${rec.region||''}</p>
+    <p><strong>نوع الملاحظة:</strong> ${rec.noteType}</p>
+    <p><strong>بيان:</strong> ${rec.detail}</p>
+    <p><strong>المبلغ:</strong> ${rec.amount||''}</p>
+    <p><strong>درجة المخاطر:</strong> ${rec.risk}</p>
+    <p><strong>توصيات:</strong> ${rec.recommendations||''}</p>
+    <p><strong>موظف الرقابة:</strong> ${rec.auditor}</p>
+    <p><strong>الحالة:</strong> ${rec.status}</p>
+    <p><strong>نسبة المعالجة:</strong> ${rec.progress}%</p>`;
+  if(rec.attachment) html += `<p><strong>المرفق:</strong> <a href="${rec.attachment}" target="_blank">فتح الملف</a></p>`;
+  html += `<div style="text-align:center;margin-top:8px;"><button onclick="window.close()">اغلاق</button></div></div>`;
+  const w = window.open('', '_blank', 'width=700,height=600');
+  w.document.write(html);
+  w.document.close();
+}
+
+/* ========== تحديث حالة بواسطة المدير ========== */
+function updateStatus(number, status){
+  const reports = JSON.parse(localStorage.getItem('reports')||'[]');
+  const idx = reports.findIndex(r=>String(r.number)===String(number));
+  if(idx === -1) return alert('لم يتم العثور على السجل');
+  reports[idx].status = status;
+  localStorage.setItem('reports', JSON.stringify(reports));
+  loadReportsTable();
+}
+
+/* ========== فلترة البحث (زر واحد للمدير) ========== */
+btnSearch.addEventListener('click', ()=>{
+  const all = JSON.parse(localStorage.getItem('reports')||'[]');
+  let rows = all;
+  const qBranch = filterBranch.value.trim().toLowerCase();
+  if(qBranch) rows = rows.filter(r => ((r.branch||'').toLowerCase().includes(qBranch) || (r.region||'').toLowerCase().includes(qBranch)));
+  const qEmp = filterEmployee.value.trim().toLowerCase();
+  if(qEmp) rows = rows.filter(r => (r.employee||'').toLowerCase().includes(qEmp));
+  const qUser = filterUser.value;
+  if(qUser) rows = rows.filter(r => r.owner === qUser);
+  const from = filterFrom.value; const to = filterTo.value;
+  if(from && to){
+    const fTime = new Date(from).getTime(); const tTime = new Date(to).getTime();
+    rows = rows.filter(r => { const rt = new Date(r.date).getTime(); return !isNaN(rt) && rt >= fTime && rt <= tTime; });
+  }
+  // permission
+  if(currentUser && currentUser.role !== 'admin') rows = rows.filter(r => r.owner === currentUser.username);
+  renderReports(rows);
+});
+
+/* ========== إعادة ضبط ========== */
+btnReset.addEventListener('click', ()=>{
+  filterBranch.value=''; filterEmployee.value=''; filterUser.value=''; filterFrom.value=''; filterTo.value='';
+  loadReportsTable();
+});
+
+/* ========== تصدير النتائج للمدير ========== */
+btnExport.addEventListener('click', ()=>{
+  const all = JSON.parse(localStorage.getItem('reports')||'[]');
+  let rows = all;
+  const qBranch = filterBranch.value.trim().toLowerCase();
+  if(qBranch) rows = rows.filter(r => ((r.branch||'').toLowerCase().includes(qBranch) || (r.region||'').toLowerCase().includes(qBranch)));
+  const qEmp = filterEmployee.value.trim().toLowerCase();
+  if(qEmp) rows = rows.filter(r => (r.employee||'').toLowerCase().includes(qEmp));
+  const qUser = filterUser.value;
+  if(qUser) rows = rows.filter(r => r.owner === qUser);
+  const from = filterFrom.value; const to = filterTo.value;
+  if(from && to){
+    const fTime = new Date(from).getTime(); const tTime = new Date(to).getTime();
+    rows = rows.filter(r => { const rt = new Date(r.date).getTime(); return !isNaN(rt) && rt >= fTime && rt <= tTime; });
+  }
+  if(currentUser && currentUser.role !== 'admin') rows = rows.filter(r => r.owner === currentUser.username);
+  if(!rows.length) return alert('لا توجد نتائج للتصدير');
+  const header = ['رقم','تاريخ','الفرع','الموظف','المنطقة','نوع','بيان','مبلغ','درجة المخاطر','توصيات','موظف الرقابة','الحالة','نسبة المعالجة'];
+  const lines = [header.join(',')];
+  rows.forEach(r=>{
+    const cols = [r.number,r.date,r.branch,r.employee,r.region,r.noteType,(r.detail||'').replace(/"/g,'""'), r.amount||'', r.risk, (r.recommendations||'').replace(/"/g,'""'), r.auditor, r.status, r.progress];
+    lines.push(cols.map(c=>`"${c}"`).join(','));
+  });
+  const blob = new Blob([lines.join('\n')], { type:'text/csv;charset=utf-8;' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'reports_filtered.csv'; a.click();
+});
+
+/* ========== طباعة النتائج (المدير) ========== */
+btnPrint.addEventListener('click', ()=>{
+  const all = JSON.parse(localStorage.getItem('reports')||'[]');
+  let rows = all;
+  const qBranch = filterBranch.value.trim().toLowerCase();
+  if(qBranch) rows = rows.filter(r => ((r.branch||'').toLowerCase().includes(qBranch) || (r.region||'').toLowerCase().includes(qBranch)));
+  const qEmp = filterEmployee.value.trim().toLowerCase();
+  if(qEmp) rows = rows.filter(r => (r.employee||'').toLowerCase().includes(qEmp));
+  const qUser = filterUser.value;
+  if(qUser) rows = rows.filter(r => r.owner === qUser);
+  const from = filterFrom.value; const to = filterTo.value;
+  if(from && to){
+    const fTime = new Date(from).getTime(); const tTime = new Date(to).getTime();
+    rows = rows.filter(r => { const rt = new Date(r.date).getTime(); return !isNaN(rt) && rt >= fTime && rt <= tTime; });
+  }
+  if(currentUser && currentUser.role !== 'admin') rows = rows.filter(r => r.owner === currentUser.username);
+  openPrintWindow(rows);
+});
+
+/* ========== فلترة وبحث المستخدم العادي (تقاريره) ========== */
+my_btnSearch.addEventListener('click', ()=>{
+  const all = JSON.parse(localStorage.getItem('reports')||'[]');
+  let rows = all.filter(r => r.owner === currentUser.username);
+  const qb = my_filterBranch.value.trim().toLowerCase();
+  if(qb) rows = rows.filter(r => ((r.branch||'').toLowerCase().includes(qb) || (r.region||'').toLowerCase().includes(qb)));
+  const qe = my_filterEmployee.value.trim().toLowerCase();
+  if(qe) rows = rows.filter(r => (r.employee||'').toLowerCase().includes(qe));
+  const from = my_filterFrom.value; const to = my_filterTo.value;
+  if(from && to){
+    const fTime = new Date(from).getTime(); const tTime = new Date(to).getTime();
+    rows = rows.filter(r => { const rt = new Date(r.date).getTime(); return !isNaN(rt) && rt >= fTime && rt <= tTime; });
+  }
+  renderMyReports(rows);
+});
+my_btnReset.addEventListener('click', ()=>{ my_filterBranch.value=''; my_filterEmployee.value=''; my_filterFrom.value=''; my_filterTo.value=''; loadMyReports(); });
+my_btnPrint.addEventListener('click', ()=>{ const rows = JSON.parse(localStorage.getItem('reports')||'[]').filter(r=>r.owner===currentUser.username); openPrintWindow(rows); });
+
+/* ========== فتح نافذة طباعة بتنسيق A4 سماوي ========== */
+function openPrintWindow(rows){
+  // rows: array of report objects
+  const userName = currentUser?currentUser.username:'';
+  let printHtml = `
+    <html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير الملاحظات</title>
+    <style>
+      body{font-family:Tahoma;direction:rtl;color:#023047;padding:20px;}
+      .header{ text-align:center; margin-bottom:10px; }
+      h2{ margin:0; color:#0277bd; }
+      .meta{ text-align:center; color:#055; margin-bottom:10px; }
+      table{ width:100%; border-collapse:collapse; font-size:12px; }
+      th,td{ border:1px solid #d9f3fb; padding:6px; text-align:center; }
+      th{ background:#9de3fb; }
+      @media print{@page{size:A4;margin:15mm;}}
+    </style>
+    </head><body>
+    <div class="header"><h2>🔹 نظام الرقابية الداخلية - تقرير الملاحظات 🔹</h2></div>
+    <div class="meta">المستخدم: ${userName} &nbsp; | &nbsp; تاريخ الطباعة: ${new Date().toLocaleString()}</div>
+    <table><thead><tr>
+    <th>رقم</th><th>التاريخ</th><th>الفرع</th><th>الموظف</th><th>المنطقة</th><th>نوع</th><th>بيان</th><th>المبلغ</th><th>درجة المخاطر</th><th>توصيات</th><th>موظف الرقابة</th><th>الحالة</th><th>نسبة</th>
+    </tr></thead><tbody>`;
+  rows.forEach(r=>{
+    printHtml += `<tr>
+      <td>${r.number}</td><td>${r.date}</td><td>${r.branch}</td><td>${r.employee}</td><td>${r.region||''}</td>
+      <td>${r.noteType||''}</td><td>${(r.detail||'')}</td><td>${r.amount||''}</td><td>${r.risk||''}</td><td>${(r.recommendations||'')}</td><td>${r.auditor||''}</td><td>${r.status||''}</td><td>${r.progress||0}%</td>
+    </tr>`;
+  });
+  printHtml += `</tbody></table></body></html>`;
+  const w = window.open('', '_blank');
+  w.document.write(printHtml);
+  w.document.close();
+  setTimeout(()=>{ w.focus(); w.print(); }, 500);
+}
+
+/* ========== مساعدة عند فتح الصفحة ========== */
+(function(){
+  if(localStorage.getItem('employeesLoaded')) document.getElementById('uploadWrapper').style.display = 'none';
+  loadEmployeesFromStorage();
+  populateUserFilter();
+})();
+</script>
+    
+    <!-- ===== واجهة إدارة المستخدمين ===== -->
+<div id="userManagementModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+  <div class="bg-white rounded-xl w-96 p-6 relative">
+    <!-- زر الإغلاق -->
+    <button onclick="closeUserManagement()" class="absolute top-3 right-3 text-gray-600 hover:text-gray-900 text-lg font-bold">&times;</button>
+
+    <h2 class="text-xl font-semibold mb-4">إدارة المستخدمين</h2>
+
+    <!-- خيارات المستخدمين -->
+    <div class="space-y-3">
+      <button class="w-full py-2 px-4 bg-blue-500 text-white rounded hover:bg-blue-600">إضافة مستخدم</button>
+      <button class="w-full py-2 px-4 bg-yellow-500 text-white rounded hover:bg-yellow-600">تعديل مستخدم</button>
+      <button class="w-full py-2 px-4 bg-red-500 text-white rounded hover:bg-red-600">توقيف مستخدم</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // فتح الواجهة
+  function openUserManagement() {
+    document.getElementById('userManagementModal').classList.remove('hidden');
+  }
+
+  // إغلاق الواجهة
+  function closeUserManagement() {
+    document.getElementById('userManagementModal').classList.add('hidden');
+  }
+</script>ن
+    
+  </body>
+</html>
